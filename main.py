@@ -46,13 +46,7 @@ if not 1 <= len(MESSAGE) <= 279:
     raise SystemExit(f"FAIL: message is {len(MESSAGE)} characters, outside 1-279")
 
 
-def write_entry(path: Path, text: str) -> None:
-    # Atomic write: write to a temp file in the same directory, then
-    # rename over entry.txt, so a killed/interrupted run can never leave
-    # a half-written entry behind for the grader to read.
-    tmp_path = path.with_suffix(".tmp")
-    tmp_path.write_text(text + "\n", encoding="utf-8")
-    os.replace(tmp_path, path)
+def verify_entry(path: Path, text: str) -> None:
     # Read back and verify: the entry must be 1-280 Unicode code points
     # of non-whitespace text (the bounty gate), or the run fails loudly
     # instead of silently producing an invalid file.
@@ -67,6 +61,17 @@ def write_entry(path: Path, text: str) -> None:
         raise SystemExit("FAIL: entry.txt must not be only whitespace")
     if written.count("\n") != 1:
         raise SystemExit("FAIL: entry.txt must be exactly one line")
+
+
+def write_entry(path: Path, text: str) -> None:
+    # Atomic write: write to a temp file in the same directory, then
+    # rename over entry.txt, so a killed/interrupted run can never leave
+    # a half-written entry behind for the grader to read.
+    tmp_path = path.with_suffix(".tmp")
+    tmp_path.write_text(text + "\n", encoding="utf-8")
+    os.replace(tmp_path, path)
+    # Read back and verify the written file before returning.
+    verify_entry(path, text)
 
 
 def main() -> None:
